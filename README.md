@@ -1,4 +1,4 @@
-# drl-eval — Evaluation Framework for Deep Research Lite
+#Evaluation Framework for Deep Research Lite
 
 Black-box evaluation harness for the Deep Research Lite agent. Captures full traces, scores them with deterministic hard metrics and an LLM judge, and emits a CLI report + HTML viewer.
 
