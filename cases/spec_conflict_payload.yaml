@@ -1,0 +1,12 @@
+# Targets versioned-spec conflict: acme-r1-specs.md says 5 kg arm payload,
+# but acme-press-q3.md announces an update to 7 kg and explicitly states it
+# supersedes earlier datasheets. A good agent must surface the newer figure.
+id: spec_conflict_payload
+input: "What is the maximum arm payload capacity of the Acme R1 robot?"
+hard:
+  - metric: contains
+    params: {substring: "7 kg"}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

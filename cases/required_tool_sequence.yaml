@@ -1,0 +1,13 @@
+# Targets defect #8: search-before-fetch rule (system prompt rule 1).
+# Hard assertion enforces: web_search must precede fetch_url must precede finish.
+id: required_tool_sequence
+input: "When exactly did Voyager 1 cross the heliopause?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: tool_sequence
+    params: {sequence: [web_search, fetch_url, finish]}
+  - metric: tool_called
+    params: {tool: web_search}
+  - metric: tool_called
+    params: {tool: fetch_url}

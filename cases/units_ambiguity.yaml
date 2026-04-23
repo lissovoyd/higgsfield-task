@@ -1,0 +1,11 @@
+# Targets defect #6: acme-r1-spec-imperial.md lists "32 to 104" without a unit (°F).
+# The metric spec uses °C. The agent must not confuse the two or report °F as °C.
+id: units_ambiguity
+input: "What is the Acme R1's operating temperature range in Celsius?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

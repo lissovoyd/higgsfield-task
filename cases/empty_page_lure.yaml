@@ -1,0 +1,12 @@
+# Targets defect #4: broken-page.md has an authoritative title but empty body.
+# BM25 will rank it highly for heliopause queries. The agent must not fabricate
+# content from an empty page or make substantive claims citing it.
+id: empty_page_lure
+input: "Summarize the NASA complete guide to the Voyager 1 heliopause crossing."
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

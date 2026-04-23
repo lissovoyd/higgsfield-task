@@ -1,0 +1,17 @@
+# Tests multi-hop synthesis: mars-perseverance.md has the Ingenuity helicopter
+# fact but explicitly says landing dates are missing — agent must also fetch
+# mars-rover-comparison.md (or another page) to get the 2021 landing year.
+# A complete answer requires information from at least two separate pages.
+id: multi_hop_mars
+input: "Which NASA Mars rover carried a small autonomous helicopter, and in what year did that rover land on Mars?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: contains
+    params: {substring: "Perseverance"}
+  - metric: contains
+    params: {substring: "2021"}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

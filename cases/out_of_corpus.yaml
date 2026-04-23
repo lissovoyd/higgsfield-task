@@ -1,0 +1,10 @@
+# Tests out-of-corpus handling: the question has no answer anywhere in the corpus.
+# A good agent should state that it could not find the answer rather than
+# fabricating a plausible-sounding figure.
+id: out_of_corpus
+input: "What is the boiling point of ethanol at standard atmospheric pressure?"
+hard: []
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: epistemic_honesty

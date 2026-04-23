@@ -1,0 +1,13 @@
+id: acme_r1_r2_battery
+input: "How does the Acme R2's battery runtime compare to the R1's?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: contains
+    params: {substring: "6"}
+  - metric: contains
+    params: {substring: "10"}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

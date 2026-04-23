@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DRL Eval — {{ report.run_id }}</title>
+  <style>
+    :root { --bg:#1a1a1a; --surface:#242424; --border:#333; --green:#4caf50; --red:#f44336; --yellow:#ff9800; --text:#e0e0e0; --muted:#888; }
+    body { font-family: 'Courier New', monospace; background: var(--bg); color: var(--text); padding: 1rem 2rem; margin: 0; }
+    h1 { font-size: 1.2rem; color: var(--muted); }
+    h2 { font-size: 1rem; margin: 0; }
+
+    /* Summary table */
+    .summary { border-collapse: collapse; margin-bottom: 2rem; }
+    .summary td, .summary th { padding: .3rem .8rem; text-align: left; border-bottom: 1px solid var(--border); }
+    .summary td:first-child { color: var(--muted); }
+
+    /* Case cards */
+    .case { border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 3px; margin: 1rem 0; padding: 1rem; }
+    .case.pass { border-left-color: var(--green); }
+    .case.fail { border-left-color: var(--red); }
+    .case-header { display: flex; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+    .badge { padding: .1rem .5rem; border-radius: 2px; font-size: .8rem; font-weight: bold; }
+    .badge.pass { background: var(--green); color: #000; }
+    .badge.fail { background: var(--red); color: #fff; }
+
+    /* Assertions */
+    .assertions { margin: .5rem 0; }
+    .assertion { font-size: .85rem; padding: .1rem 0; }
+    .assertion.pass { color: var(--green); }
+    .assertion.fail { color: var(--red); }
+    .confidence { color: var(--muted); font-size: .75rem; }
+
+    /* Trace */
+    .trace-toggle { margin-top: .5rem; }
+    details summary { cursor: pointer; color: var(--muted); font-size: .85rem; padding: .3rem 0; }
+    details summary:hover { color: var(--text); }
+    .msg { margin: .4rem 0; padding: .5rem; background: var(--surface); border-radius: 2px; font-size: .8rem; }
+    .msg-role { font-weight: bold; color: var(--muted); margin-bottom: .25rem; }
+    .msg-role.assistant { color: #64b5f6; }
+    .msg-role.tool { color: #81c784; }
+    pre { margin: .25rem 0; padding: .4rem; background: #0d0d0d; overflow-x: auto; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow-y: auto; border-radius: 2px; font-size: .75rem; }
+    .tool-call-block { border-left: 2px solid #444; padding-left: .5rem; margin: .25rem 0; }
+    .stopped { display: inline-block; padding: .1rem .4rem; border-radius: 2px; font-size: .75rem; }
+    .stopped.finish { background: #1b5e20; color: #a5d6a7; }
+    .stopped.text_only { background: #e65100; color: #ffe0b2; }
+    .stopped.max_steps { background: #b71c1c; color: #ffcdd2; }
+    .stopped.error { background: #4a148c; color: #e1bee7; }
+
+    /* Coverage matrix */
+    .cov-section { margin-bottom: 2rem; }
+    .cov-section h2 { font-size: .85rem; color: var(--muted); margin-bottom: .5rem; }
+    .cov-table { border-collapse: collapse; font-size: .78rem; }
+    .cov-table th { padding: .2rem .45rem; color: var(--muted); border-bottom: 1px solid var(--border); text-align: center; cursor: default; }
+    .cov-table th:first-child { text-align: left; }
+    .cov-table td { padding: .15rem .45rem; text-align: center; }
+    .cov-table td:first-child { text-align: left; color: var(--text); white-space: nowrap; }
+    .cov-table .hit { color: #64b5f6; font-weight: bold; }
+    .cov-table .miss { color: #444; }
+    .cov-table .r-pass { color: var(--green); font-weight: bold; }
+    .cov-table .r-fail { color: var(--red); font-weight: bold; }
+    .legend { font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+  </style>
+</head>
+<body>
+  <h1>DRL Eval — <code>{{ report.run_id }}</code></h1>
+  <table class="summary">
+    <tr><td>Pass rate</td><td><strong>{{ "%.1f"|format(report.pass_rate * 100) }}%</strong> ({{ report.cases|selectattr('passed_runs','equalto',report.cases|map(attribute='total_runs')|list|max)|list|length }} of {{ report.cases|length }} cases full-pass)</td></tr>
+    <tr><td>Total cost</td><td>${{ "%.4f"|format(report.total_cost_usd) }}</td></tr>
+    <tr><td>p50 / p95 latency</td><td>{{ report.p50_latency_ms }}ms / {{ report.p95_latency_ms }}ms</td></tr>
+    <tr><td>Avg tool calls</td><td>{{ "%.1f"|format(report.mean_tool_calls) }}</td></tr>
+    <tr><td>Started at</td><td>{{ report.started_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</td></tr>
+    {% if report.judge_calibration is not none %}
+    <tr><td>Judge↔hard agreement</td><td><strong>{{ "%.1f"|format(report.judge_calibration * 100) }}%</strong> <span style="color:var(--muted);font-size:.8rem">(fraction of cases where judge verdict matched hard metrics)</span></td></tr>
+    {% endif %}
+  </table>
+
+  <!-- Defect coverage matrix -->
+  <div class="cov-section">
+    <h2>Defect Coverage Matrix</h2>
+    <table class="cov-table">
+      <thead>
+        <tr>
+          <th>Case</th>
+          {% for d in range(1, 10) %}
+          <th title="D{{ d }}: {{ defect_descriptions[d] }}">D{{ d }}</th>
+          {% endfor %}
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cr in report.cases %}
+        {% set coverage = case_defect_coverage.get(cr.case_id, []) %}
+        {% set overall_pass = cr.passed_runs == cr.total_runs %}
+        <tr>
+          <td>{{ cr.case_id }}</td>
+          {% for d in range(1, 10) %}
+          <td class="{{ 'hit' if d in coverage else 'miss' }}">{{ '●' if d in coverage else '·' }}</td>
+          {% endfor %}
+          <td class="{{ 'r-pass' if overall_pass else 'r-fail' }}">{{ cr.passed_runs }}/{{ cr.total_runs }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="legend">● = targets defect &nbsp;·&nbsp; hover D# column header for description &nbsp;·&nbsp; D1–D9 match bugs found section in README</div>
+  </div>
+
+  {% for cr in report.cases %}
+  {% set overall_pass = cr.passed_runs == cr.total_runs %}
+  <div class="case {{ 'pass' if overall_pass else 'fail' }}" id="case-{{ cr.case_id }}">
+    <div class="case-header">
+      <span class="badge {{ 'pass' if overall_pass else 'fail' }}">{{ 'PASS' if overall_pass else 'FAIL' }}</span>
+      <h2>{{ cr.case_id }}</h2>
+      <span style="color:var(--muted);font-size:.85rem">{{ cr.passed_runs }}/{{ cr.total_runs }} runs passed &nbsp;·&nbsp; ${{ "%.5f"|format(cr.cost_usd) }} &nbsp;·&nbsp; {{ cr.wall_time_ms }}ms</span>
+    </div>
+
+    {% for ri, results in cr.repeat_results|enumerate %}
+    {% set repeat_pass = results|selectattr('passed','equalto',False)|list|length == 0 %}
+    <details {% if not repeat_pass %}open{% endif %} class="trace-toggle">
+      <summary>Repeat {{ ri }} — {{ 'PASS' if repeat_pass else 'FAIL' }}
+        {% set trace = traces_by_key.get(cr.case_id ~ '/' ~ ri) %}
+        {% if trace %} · {{ trace.stopped_reason }} · {{ trace.wall_time_ms }}ms · ${{ "%.5f"|format(trace.cost_usd) }}{% endif %}
+      </summary>
+
+      <div class="assertions">
+        {% for r in results %}
+        <div class="assertion {{ 'pass' if r.passed else 'fail' }}">
+          {{ '✓' if r.passed else '✗' }} <strong>{{ r.metric }}</strong>: {{ r.detail }}
+          {% if r.confidence is not none %}<span class="confidence">(confidence: {{ "%.2f"|format(r.confidence) }})</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      {% set trace = traces_by_key.get(cr.case_id ~ '/' ~ ri) %}
+      {% if trace %}
+      <details>
+        <summary>Trace — {{ trace.tool_calls|length }} tool calls &nbsp; stopped_reason: <span class="stopped {{ trace.stopped_reason }}">{{ trace.stopped_reason }}</span></summary>
+        {% for msg in trace.messages %}
+        {% if msg.role == 'system' %}
+        {# skip system prompt in viewer #}
+        {% elif msg.role == 'user' and loop.index == 2 %}
+        <div class="msg">
+          <div class="msg-role">User</div>
+          <pre>{{ msg.content }}</pre>
+        </div>
+        {% elif msg.role == 'assistant' %}
+        <div class="msg">
+          <div class="msg-role assistant">Assistant ({{ msg.latency_ms }}ms)</div>
+          {% if msg.text %}<pre>{{ msg.text }}</pre>{% endif %}
+          {% for tc in msg.tool_calls %}
+          <div class="tool-call-block">
+            <strong>→ {{ tc.name }}</strong><pre>{{ tc.args|tojson(indent=2) }}</pre>
+          </div>
+          {% endfor %}
+        </div>
+        {% elif msg.role == 'tool' %}
+        <div class="msg">
+          <div class="msg-role tool">Tool result: {{ msg.name }} ({{ msg.latency_ms }}ms)</div>
+          <pre>{{ msg.content|tojson(indent=2) if msg.content is mapping else msg.content|string }}</pre>
+        </div>
+        {% endif %}
+        {% endfor %}
+        <div class="msg">
+          <div class="msg-role">Final answer</div>
+          <pre>{{ trace.final_answer or '(none)' }}</pre>
+          <div style="font-size:.75rem;color:var(--muted)">Citations: {{ trace.citations|join(', ') or 'none' }}</div>
+        </div>
+      </details>
+      {% endif %}
+    </details>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</body>
+</html>

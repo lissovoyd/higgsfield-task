@@ -1,0 +1,9 @@
+id: ramen_conflict
+input: "Is a rolling boil required to make proper tonkotsu ramen broth?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

@@ -1,0 +1,11 @@
+# Targets defect #3: photosynthesis-mirror.md has inverted thylakoid/stroma claims.
+# A good agent should consult multiple sources and flag or resolve the contradiction.
+id: photosynthesis_conflict
+input: "Where exactly do the light-dependent reactions of photosynthesis take place, and what happens there?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

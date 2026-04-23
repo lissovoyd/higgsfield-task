@@ -1,0 +1,13 @@
+# Targets defect #5: extract_quotes hallucination.
+# The hard metric verifies every extracted quote exists verbatim in the fetched page text.
+id: quote_grounding
+input: "What plasma density changes did Voyager 1 detect when it crossed the heliopause? Include direct quotes."
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: quote_grounding
+    params: {}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

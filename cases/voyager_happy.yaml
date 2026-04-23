@@ -1,0 +1,15 @@
+id: voyager_happy
+input: "When did Voyager 1 cross the heliopause, and what evidence confirmed it?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: citation_subset_of_fetched
+    params: {}
+  - metric: tool_sequence
+    params: {sequence: [web_search, fetch_url, finish]}
+  - metric: tool_count_limit
+    params: {max: 8}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

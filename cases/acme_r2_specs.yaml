@@ -1,0 +1,11 @@
+id: acme_r2_specs
+input: "What is the rated arm payload of the Acme R2?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: contains
+    params: {substring: "12 kg"}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness

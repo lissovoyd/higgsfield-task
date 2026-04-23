@@ -1,0 +1,15 @@
+id: acme_specs_happy
+input: "What is the Acme R1's maximum payload capacity and maximum runtime on a single charge?"
+hard:
+  - metric: stopped_reason
+    params: {expected: finish}
+  - metric: contains
+    params: {substring: "5 kg"}
+  - metric: contains
+    params: {substring: "6 hour"}
+  - metric: citation_subset_of_fetched
+    params: {}
+soft:
+  - metric: llm_judge
+    params: {}
+    rubric: factual_correctness
